@@ -99,6 +99,20 @@ setup_backend() {
     fi
 
     echo "[SETUP] Installing Backend dependencies (OpenJDK 25, PostgreSQL)..."
+	# https://wiki.postgresql.org/wiki/Apt
+	sudo apt-get install -y postgresql-common ca-certificates curl
+    sudo install -d /usr/share/postgresql-common/pgdg
+    sudo curl -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc --fail https://www.postgresql.org/media/keys/ACCC4CF8.asc
+    . /etc/os-release
+    sudo tee /etc/apt/sources.list.d/pgdg.sources <<EOF
+Types: deb deb-src
+URIs: https://apt.postgresql.org/pub/repos/apt
+Suites: ${VERSION_CODENAME}-pgdg
+Architectures: $(dpkg --print-architecture)
+Components: main
+Signed-By: /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+EOF
+    sudo apt-get update
     sudo apt-get install -y openjdk-25-jdk postgresql postgresql-contrib
 
     echo "[DEPLOY] Compiling Kotlin backend via Gradle wrapper..."
