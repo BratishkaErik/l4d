@@ -1,0 +1,45 @@
+# Smoke tests for Frontend
+- name: "Collect system service facts natively"
+  ansible.builtin.service_facts:
+
+- name: "Verify required systemd services are running"
+  ansible.builtin.assert:
+    that:
+      - "ansible_facts.services[item].state == 'running'"
+    fail_msg: "CRITICAL: Service '{{ item }}' is DOWN!"
+  loop:
+    - "ssh.service"
+    - "caddy.service"
+    - "{{ frontend_service_name }}"
+
+- name: "Verify service user exists in system database"
+  ansible.builtin.getent:
+    database: "passwd"
+    key: "{{ frontend_user }}"
+
+- name: "Verify SSH port is listening"
+  ansible.builtin.wait_for:
+    host: "127.0.0.1"
+    port: "{{ ssh_port }}"
+    timeout: 5
+
+- name: "Verify Nuxt SSR HTTP endpoint responds locally"
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ local_nuxt_port }}"
+    status_code:
+      - 200
+      - 304
+    timeout: 5
+  register: nuxt_http
+  until: "nuxt_http.status in [200, 304]"
+  retries: 6
+  delay: 3
+
+- name: "Verify Caddy Reverse Proxy HTTP endpoint"
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ public_http_port }}"
+    status_code:
+      - 200
+      - 304
+    timeout: 5
+  register: caddy_http

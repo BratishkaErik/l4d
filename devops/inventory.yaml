@@ -1,0 +1,16 @@
+all:
+  vars:
+    ansible_user: "{{ automation_user }}"
+
+  children:
+    backend:
+      hosts:
+        backend-node:
+          ansible_host: "91.147.113.214"
+          ansible_port: 2501
+
+    frontend:
+      hosts:
+        frontend-node:
+          ansible_host: "91.147.113.214"
+          ansible_port: 2502

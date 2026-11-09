@@ -1,0 +1,14 @@
+- name: "Apply common baseline configuration"
+  hosts: "all"
+  roles:
+    - "common"
+
+- name: "Deploy and configure Backend (Spring Boot, PostgreSQL)"
+  hosts: "backend"
+  roles:
+    - "backend"
+
+- name: "Deploy and configure Frontend (Nuxt, Caddy)"
+  hosts: "frontend"
+  roles:
+    - "frontend"

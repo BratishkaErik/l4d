@@ -1,0 +1,17 @@
+[Unit]
+Description=Spring Boot Backend Service
+After=network.target postgresql.service
+
+[Service]
+Type=simple
+User={{ backend_user }}
+Group={{ backend_group }}
+WorkingDirectory={{ backend_app_dir }}
+ExecStart=/usr/bin/java -jar {{ backend_app_dir }}/app.jar
+Restart=always
+RestartSec=5
+Environment=SPRING_PROFILES_ACTIVE={{ spring_profile }}
+Environment=SERVER_FORWARD_HEADERS_STRATEGY=native
+
+[Install]
+WantedBy=multi-user.target

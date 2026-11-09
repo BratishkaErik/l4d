@@ -1,0 +1,151 @@
+- name: "Allow HTTP and HTTPS through firewall"
+  community.general.ufw:
+    rule: "allow"
+    port: "{{ item | string }}"
+    proto: "tcp"
+  loop:
+    - "{{ public_http_port }}"
+    - "{{ public_https_port }}"
+  become: true
+
+- name: "Create Caddy keyring directory"
+  ansible.builtin.file:
+    path: "/usr/share/keyrings"
+    state: "directory"
+    mode: "0755"
+  become: true
+
+- name: "Download Caddy GPG key"
+  ansible.builtin.get_url:
+    url: "https://dl.cloudsmith.io/public/caddy/stable/gpg.key"
+    dest: "/usr/share/keyrings/caddy-stable-archive-keyring.gpg"
+    mode: "0644"
+  become: true
+
+- name: "Add Caddy repository"
+  ansible.builtin.apt_repository:
+    repo: "deb [signed-by=/usr/share/keyrings/caddy-stable-archive-keyring.gpg] https://dl.cloudsmith.io/public/caddy/stable/deb/debian any-version main"
+    state: "present"
+    filename: "caddy-stable"
+  become: true
+
+- name: "Add NodeSource GPG signing key"
+  ansible.builtin.get_url:
+    url: "https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key"
+    dest: "/etc/apt/keyrings/nodesource.gpg"
+    mode: "0644"
+  become: true
+
+- name: "Add NodeSource repository"
+  ansible.builtin.apt_repository:
+    repo: "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_{{ node_version }}.x nodistro main"
+    state: "present"
+    filename: "nodesource"
+  become: true
+
+- name: "Install Caddy and Node.js"
+  ansible.builtin.apt:
+    name:
+      - "caddy"
+      - "nodejs"
+    state: "present"
+    update_cache: true
+  become: true
+
+- name: "Install pnpm globally via npm"
+  ansible.builtin.command: "npm install -g pnpm --allow-scripts=pnpm"
+  changed_when: false
+  become: true
+
+- name: "Create isolated system user for Frontend"
+  ansible.builtin.user:
+    name: "{{ frontend_user }}"
+    group: "{{ frontend_group }}"
+    shell: "/usr/sbin/nologin"
+    create_home: true
+    state: "present"
+  become: true
+
+- name: "Ensure frontend application and Caddy log directories exist"
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: "directory"
+    owner: "{{ item.owner }}"
+    group: "{{ item.group }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: "{{ frontend_app_dir }}", owner: "{{ frontend_user }}", group: "{{ frontend_group }}", mode: "0750" }
+    - { path: "/var/log/caddy", owner: "caddy", group: "caddy", mode: "0750" }
+    - { path: "/etc/caddy", owner: "root", group: "root", mode: "0755" }
+  become: true
+
+- name: "Ensure build workspace directory exists"
+  ansible.builtin.file:
+    path: "/opt/build/l4d"
+    state: "directory"
+    owner: "{{ frontend_user }}"
+    group: "{{ frontend_group }}"
+    mode: "0775"
+  become: true
+
+- name: "Clone repository for frontend build"
+  ansible.builtin.git:
+    repo: "{{ git_repo_url }}"
+    dest: "/opt/build/l4d"
+    version: "{{ git_repo_branch }}"
+    force: true
+  become: true
+  become_user: "{{ frontend_user }}"
+
+- name: "Build Nuxt frontend using pnpm"
+  ansible.builtin.shell:
+    cmd: "pnpm install --frozen-lockfile && pnpm run build"
+    chdir: "/opt/build/l4d/frontend"
+  become: true
+  become_user: "{{ frontend_user }}"
+  environment:
+    CI: "true"
+    NUXT_TELEMETRY_DISABLED: "1"
+
+- name: "Deploy built .output directory to application directory"
+  ansible.builtin.copy:
+    src: "/opt/build/l4d/frontend/.output"
+    dest: "{{ frontend_app_dir }}/"
+    remote_src: true
+    mode: "0750"
+  become: true
+  become_user: "{{ frontend_user }}"
+  notify: "Restart frontend service"
+
+- name: "Deploy Caddyfile configuration"
+  ansible.builtin.template:
+    src: "Caddyfile.j2"
+    dest: "/etc/caddy/Caddyfile"
+    owner: "root"
+    group: "root"
+    mode: "0644"
+  become: true
+  notify: "Restart caddy"
+
+- name: "Deploy frontend systemd service unit"
+  ansible.builtin.template:
+    src: "frontend.service.j2"
+    dest: "/etc/systemd/system/{{ frontend_service_name }}"
+    owner: "root"
+    group: "root"
+    mode: "0644"
+  become: true
+  notify: "Restart frontend service"
+
+- name: "Ensure Caddy and Frontend services are started and enabled"
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    state: "started"
+    enabled: true
+  loop:
+    - "caddy"
+    - "{{ frontend_service_name }}"
+  become: true
+
+- name: "Execute Frontend smoke test suite"
+  ansible.builtin.include_tasks: "tests.yml"

@@ -1,0 +1,13 @@
+# Global configuration
+admin_user: "admin"
+automation_user: "ansible"
+ssh_port: 22
+
+# Repository
+git_repo_url: "https://github.com/BratishkaErik/l4d"
+git_repo_branch: "main"
+
+# Network
+internal_backend_ip: "10.62.13.124"
+internal_backend_port: 8080
+internal_frontend_ip: "10.62.13.25"

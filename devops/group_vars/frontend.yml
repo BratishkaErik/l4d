@@ -1,0 +1,14 @@
+# Network
+public_http_port: 80
+public_https_port: 443
+local_nuxt_port: 3000
+
+# User
+frontend_user: "nuxtapp"
+frontend_group: "nuxtapp"
+frontend_app_dir: "/home/nuxtapp/app"
+
+# Service
+frontend_service_name: "frontend.service"
+node_env: "production"
+node_version: "26"

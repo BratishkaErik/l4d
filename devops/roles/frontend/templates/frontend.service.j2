@@ -1,0 +1,16 @@
+[Unit]
+Description=Nuxt Frontend Service
+After=network.target
+
+[Service]
+Type=simple
+User={{ frontend_user }}
+Group={{ frontend_group }}
+WorkingDirectory={{ frontend_app_dir }}
+ExecStart=/usr/bin/node {{ frontend_app_dir }}/.output/server/index.mjs
+Restart=always
+RestartSec=5
+Environment=NODE_ENV={{ node_env }} PORT={{ local_nuxt_port }} HOST=127.0.0.1
+
+[Install]
+WantedBy=multi-user.target

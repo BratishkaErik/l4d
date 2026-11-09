@@ -1,0 +1,11 @@
+# Network
+local_postgres_port: 5432
+
+# User
+backend_user: "gamebackend"
+backend_group: "gamebackend"
+backend_app_dir: "/home/gamebackend/app"
+
+# Service
+backend_service_name: "backend.service"
+spring_profile: "prod"

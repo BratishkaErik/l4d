@@ -1,0 +1,40 @@
+# Smoke tests for Backend
+- name: "Collect system service facts natively"
+  ansible.builtin.service_facts:
+
+- name: "Verify required systemd services are running"
+  ansible.builtin.assert:
+    that:
+      - "ansible_facts.services[item].state == 'running'"
+    fail_msg: "CRITICAL: Service '{{ item }}' is DOWN!"
+  loop:
+    - "ssh.service"
+    - "postgresql.service"
+    - "{{ backend_service_name }}"
+
+- name: "Verify service user exists in system database"
+  ansible.builtin.getent:
+    database: "passwd"
+    key: "{{ backend_user }}"
+
+- name: "Verify SSH port is listening"
+  ansible.builtin.wait_for:
+    host: "127.0.0.1"
+    port: "{{ ssh_port }}"
+    timeout: 5
+
+- name: "Verify PostgreSQL database connection readiness"
+  ansible.builtin.command: "pg_isready"
+  changed_when: false
+
+- name: "Verify Backend HTTP health endpoint"
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ internal_backend_port }}"
+    status_code:
+      - 200
+      - 404
+    timeout: 5
+  register: backend_http
+  until: "backend_http.status in [200, 404]"
+  retries: 6
+  delay: 3

@@ -1,0 +1,71 @@
+- name: "Bootstrap clean machines from root"
+  hosts: "all"
+  gather_facts: false
+  remote_user: "root"
+  tasks:
+    - name: "Validate presence of SSH public keys for admin and automation users"
+      ansible.builtin.assert:
+        that:
+          - "query('fileglob', 'files/ssh_keys/' + admin_user + '/*.pub') | length > 0"
+          - "query('fileglob', 'files/ssh_keys/' + automation_user + '/*.pub') | length > 0"
+        fail_msg: "CRITICAL: Missing SSH public keys! Place at least one *.pub file in devops/files/ssh_keys/{{ admin_user }}/ and devops/files/ssh_keys/{{ automation_user }}/ before running bootstrap."
+      run_once: true
+      delegate_to: "localhost"
+
+    - name: "Install minimal bootstrap packages (python3, sudo)"
+      ansible.builtin.raw: "apt-get update && apt-get install -y python3 sudo"
+      changed_when: false
+
+    - name: "Create administrative users with sudo group"
+      ansible.builtin.user:
+        name: "{{ item }}"
+        groups: "sudo"
+        append: true
+        shell: "/bin/bash"
+        create_home: true
+        state: "present"
+      loop:
+        - "{{ admin_user }}"
+        - "{{ automation_user }}"
+
+    - name: "Configure passwordless sudo with visudo validation"
+      ansible.builtin.copy:
+        content: "{{ item }} ALL=(ALL) NOPASSWD:ALL\n"
+        dest: "/etc/sudoers.d/{{ item }}"
+        owner: "root"
+        group: "root"
+        mode: "0440"
+        validate: "/usr/sbin/visudo -cf %s"
+      loop:
+        - "{{ admin_user }}"
+        - "{{ automation_user }}"
+
+    - name: "Deploy SSH authorized keys for admin users"
+      ansible.posix.authorized_key:
+        user: "{{ admin_user }}"
+        state: "present"
+        key: "{{ lookup('file', item) }}"
+      loop: "{{ query('fileglob', 'files/ssh_keys/' + admin_user + '/*.pub') }}"
+
+    - name: "Deploy SSH authorized keys for automation user"
+      ansible.posix.authorized_key:
+        user: "{{ automation_user }}"
+        state: "present"
+        key: "{{ lookup('file', item) }}"
+      loop: "{{ query('fileglob', 'files/ssh_keys/' + automation_user + '/*.pub') }}"
+
+    - name: "Harden SSH daemon configuration"
+      ansible.builtin.copy:
+        content: |
+          PermitRootLogin no
+          PasswordAuthentication no
+          KbdInteractiveAuthentication no
+        dest: "/etc/ssh/sshd_config.d/50-ansible-hardening.conf"
+        owner: "root"
+        group: "root"
+        mode: "0644"
+
+    - name: "Restart SSH service to enforce hardened configuration"
+      ansible.builtin.systemd:
+        name: "ssh"
+        state: "restarted"
