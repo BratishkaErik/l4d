@@ -25,7 +25,7 @@
   become: true
 
 - name: "Configure baseline UFW defaults"
-  community.general.ufw:
+  community.general.ufw:  # noqa: args[module]
     direction: "{{ item.direction }}"
     policy: "{{ item.policy }}"
   loop:

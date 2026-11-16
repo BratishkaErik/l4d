@@ -30,8 +30,8 @@
       - 200
       - 304
     timeout: 5
-  register: nuxt_http
-  until: "nuxt_http.status in [200, 304]"
+  register: frontend_nuxt_http
+  until: "frontend_nuxt_http.status in [200, 304]"
   retries: 6
   delay: 3
 
@@ -42,4 +42,4 @@
       - 200
       - 304
     timeout: 5
-  register: caddy_http
+  register: frontend_caddy_http

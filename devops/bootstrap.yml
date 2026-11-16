@@ -1,17 +1,23 @@
-- name: "Bootstrap clean machines from root"
-  hosts: "all"
+- name: "Validate SSH public keys on controller"
+  hosts: "localhost"
+  connection: "local"
   gather_facts: false
-  remote_user: "root"
   tasks:
     - name: "Validate presence of SSH public keys for admin and automation users"
       ansible.builtin.assert:
         that:
           - "query('fileglob', 'files/ssh_keys/' + admin_user + '/*.pub') | length > 0"
           - "query('fileglob', 'files/ssh_keys/' + automation_user + '/*.pub') | length > 0"
-        fail_msg: "CRITICAL: Missing SSH public keys! Place at least one *.pub file in devops/files/ssh_keys/{{ admin_user }}/ and devops/files/ssh_keys/{{ automation_user }}/ before running bootstrap."
-      run_once: true
-      delegate_to: "localhost"
+        fail_msg: >-
+          CRITICAL: Missing SSH public keys! Place at least one *.pub file in
+          devops/files/ssh_keys/{{ admin_user }}/ and
+          devops/files/ssh_keys/{{ automation_user }}/ before running bootstrap.
 
+- name: "Bootstrap clean machines from root"
+  hosts: "all"
+  gather_facts: false
+  remote_user: "root"
+  tasks:
     - name: "Install minimal bootstrap packages (python3, sudo)"
       ansible.builtin.raw: "apt-get update && apt-get install -y python3 sudo"
       changed_when: false

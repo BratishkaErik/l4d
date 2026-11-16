@@ -94,6 +94,7 @@
     dest: "/opt/build/l4d"
     version: "{{ git_repo_branch }}"
     force: true
+  register: frontend_repo
   become: true
   become_user: "{{ frontend_user }}"
 
@@ -101,6 +102,7 @@
   ansible.builtin.shell:
     cmd: "pnpm install --frozen-lockfile && pnpm run build"
     chdir: "/opt/build/l4d/frontend"
+  changed_when: frontend_repo.changed
   become: true
   become_user: "{{ frontend_user }}"
   environment:

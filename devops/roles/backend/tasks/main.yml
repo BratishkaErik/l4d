@@ -90,6 +90,7 @@
     dest: "/opt/build/l4d"
     version: "{{ git_repo_branch }}"
     force: true
+  register: backend_repo
   become: true
   become_user: "{{ backend_user }}"
 
@@ -97,6 +98,7 @@
   ansible.builtin.command:
     cmd: "./gradlew bootJar --no-daemon"
     chdir: "/opt/build/l4d/backend"
+  changed_when: backend_repo.changed
   become: true
   become_user: "{{ backend_user }}"
 
@@ -104,11 +106,11 @@
   ansible.builtin.find:
     paths: "/opt/build/l4d/backend/build/libs"
     patterns: "*.jar"
-  register: found_jar
+  register: backend_found_jar
 
 - name: "Deploy built backend JAR to application directory"
   ansible.builtin.copy:
-    src: "{{ found_jar.files[0].path }}"
+    src: "{{ backend_found_jar.files[0].path }}"
     dest: "{{ backend_app_dir }}/app.jar"
     remote_src: true
     mode: "0750"
