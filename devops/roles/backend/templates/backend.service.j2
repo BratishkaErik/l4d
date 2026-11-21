@@ -12,6 +12,9 @@ Restart=always
 RestartSec=5
 Environment=SPRING_PROFILES_ACTIVE={{ spring_profile }}
 Environment=SERVER_FORWARD_HEADERS_STRATEGY=native
+Environment=SPRING_DATASOURCE_URL=jdbc:postgresql://127.0.0.1:{{ local_postgres_port }}/{{ backend_db_name }}
+Environment=SPRING_DATASOURCE_USERNAME={{ backend_db_user }}
+Environment=SPRING_DATASOURCE_PASSWORD={{ backend_db_password }}
 
 [Install]
 WantedBy=multi-user.target

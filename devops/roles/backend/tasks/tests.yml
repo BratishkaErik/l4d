@@ -9,7 +9,6 @@
     fail_msg: "CRITICAL: Service '{{ item }}' is DOWN!"
   loop:
     - "ssh.service"
-    - "postgresql.service"
     - "{{ backend_service_name }}"
 
 - name: "Verify service user exists in system database"
@@ -17,11 +16,14 @@
     database: "passwd"
     key: "{{ backend_user }}"
 
-- name: "Verify SSH port is listening"
+- name: "Verify SSH and PostgreSQL ports are listening"
   ansible.builtin.wait_for:
     host: "127.0.0.1"
-    port: "{{ ssh_port }}"
+    port: "{{ item }}"
     timeout: 5
+  loop:
+    - "{{ ssh_port }}"
+    - "{{ local_postgres_port }}"
 
 - name: "Verify PostgreSQL database connection readiness"
   ansible.builtin.command: "pg_isready"

@@ -6,11 +6,11 @@ all:
     backend:
       hosts:
         backend-node:
-          ansible_host: "91.147.113.214"
+          ansible_host: "backend.l4d.landless-city.net"
           ansible_port: 2501
 
     frontend:
       hosts:
         frontend-node:
-          ansible_host: "91.147.113.214"
+          ansible_host: "frontend.l4d.landless-city.net"
           ansible_port: 2502

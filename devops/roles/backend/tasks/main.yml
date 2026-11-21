@@ -34,7 +34,7 @@
     name: "pgdg"
     types: ["deb", "deb-src"]
     uris: "https://apt.postgresql.org/pub/repos/apt"
-    suites: ["{{ ansible_distribution_release }}-pgdg"]
+    suites: ["{{ ansible_facts['distribution_release'] }}-pgdg"]
     components: ["main"]
     signed_by: "/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc"
     state: "present"
@@ -46,6 +46,7 @@
       - "openjdk-25-jdk"
       - "postgresql"
       - "postgresql-contrib"
+      - "python3-psycopg2"
     state: "present"
     update_cache: true
   become: true
@@ -55,6 +56,29 @@
     name: "postgresql"
     state: "started"
     enabled: true
+  become: true
+
+- name: "Create PostgreSQL user for Backend"
+  community.postgresql.postgresql_user:
+    name: "{{ backend_db_user }}"
+    password: "{{ backend_db_password }}"
+    state: "present"
+  become: true
+  become_user: "postgres"
+  no_log: true
+
+- name: "Create PostgreSQL database for Backend"
+  community.postgresql.postgresql_db:
+    name: "{{ backend_db_name }}"
+    owner: "{{ backend_db_user }}"
+    state: "present"
+  become: true
+  become_user: "postgres"
+
+- name: "Create isolated system group for Backend"
+  ansible.builtin.group:
+    name: "{{ backend_group }}"
+    state: "present"
   become: true
 
 - name: "Create isolated system user for Backend"
@@ -137,4 +161,6 @@
   become: true
 
 - name: "Execute Backend smoke test suite"
-  ansible.builtin.include_tasks: "tests.yml"
+  ansible.builtin.import_tasks: "tests.yml"
+  tags:
+    - "tests"
