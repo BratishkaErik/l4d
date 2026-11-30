@@ -71,6 +71,6 @@ export ANSIBLE_CONFIG="$(pwd)/ansible.cfg"
 
 ```bash
 ansible all -m ping
-ansible backend -a "systemctl status backend.service --no-pager"
-ansible frontend -a "systemctl status caddy frontend.service --no-pager"
+ansible backend -a "docker ps" --become
+ansible frontend -a "docker ps" --become
 ```

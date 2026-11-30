@@ -10,12 +10,19 @@
   loop:
     - "ssh.service"
     - "caddy.service"
-    - "{{ frontend_service_name }}"
 
-- name: "Verify service user exists in system database"
-  ansible.builtin.getent:
-    database: "passwd"
-    key: "{{ frontend_user }}"
+- name: "Verify Frontend Docker container is running"
+  community.docker.docker_container_info:
+    name: "l4d-frontend-container"
+  register: frontend_container_info
+  become: true
+
+- name: "Assert Frontend Docker container state"
+  ansible.builtin.assert:
+    that:
+      - "frontend_container_info.exists"
+      - "frontend_container_info.container.State.Running"
+    fail_msg: "CRITICAL: Container 'l4d-frontend-container' is DOWN!"
 
 - name: "Verify SSH port is listening"
   ansible.builtin.wait_for:

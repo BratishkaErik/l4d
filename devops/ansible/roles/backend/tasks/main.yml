@@ -40,10 +40,9 @@
     state: "present"
   become: true
 
-- name: "Install OpenJDK 25 and PostgreSQL packages"
+- name: "Install PostgreSQL packages"
   ansible.builtin.apt:
     name:
-      - "openjdk-25-jdk"
       - "postgresql"
       - "postgresql-contrib"
       - "python3-psycopg2"
@@ -75,90 +74,23 @@
   become: true
   become_user: "postgres"
 
-- name: "Create isolated system group for Backend"
-  ansible.builtin.group:
-    name: "{{ backend_group }}"
-    state: "present"
-  become: true
-
-- name: "Create isolated system user for Backend"
-  ansible.builtin.user:
-    name: "{{ backend_user }}"
-    group: "{{ backend_group }}"
-    shell: "/usr/sbin/nologin"
-    create_home: true
-    state: "present"
-  become: true
-
-- name: "Ensure backend application directory exists"
-  ansible.builtin.file:
-    path: "{{ backend_app_dir }}"
-    state: "directory"
-    owner: "{{ backend_user }}"
-    group: "{{ backend_group }}"
-    mode: "0750"
-  become: true
-
-- name: "Ensure build workspace directory exists"
-  ansible.builtin.file:
-    path: "/opt/build/l4d"
-    state: "directory"
-    owner: "{{ backend_user }}"
-    group: "{{ backend_group }}"
-    mode: "0775"
-  become: true
-
-- name: "Clone repository for backend build"
-  ansible.builtin.git:
-    repo: "{{ git_repo_url }}"
-    dest: "/opt/build/l4d"
-    version: "{{ git_repo_branch }}"
-    force: true
-  register: backend_repo
-  become: true
-  become_user: "{{ backend_user }}"
-
-- name: "Build backend JAR using Gradle wrapper"
-  ansible.builtin.command:
-    cmd: "./gradlew bootJar --no-daemon"
-    chdir: "/opt/build/l4d/backend"
-  changed_when: backend_repo.changed
-  become: true
-  become_user: "{{ backend_user }}"
-
-- name: "Find generated JAR artifact"
-  ansible.builtin.find:
-    paths: "/opt/build/l4d/backend/build/libs"
-    patterns: "*.jar"
-  register: backend_found_jar
-
-- name: "Deploy built backend JAR to application directory"
-  ansible.builtin.copy:
-    src: "{{ backend_found_jar.files[0].path }}"
-    dest: "{{ backend_app_dir }}/app.jar"
-    remote_src: true
-    mode: "0750"
-  become: true
-  become_user: "{{ backend_user }}"
-  notify: "Restart backend service"
-
-- name: "Deploy backend systemd service unit"
-  ansible.builtin.template:
-    src: "backend.service.j2"
-    dest: "/etc/systemd/system/{{ backend_service_name }}"
-    owner: "root"
-    group: "root"
-    mode: "0644"
-  become: true
-  notify: "Restart backend service"
-
-- name: "Ensure Backend service is started and enabled"
-  ansible.builtin.systemd:
-    name: "{{ backend_service_name }}"
+- name: "Run Backend Docker container from Docker Hub"
+  community.docker.docker_container:
+    name: "l4d-backend-container"
+    image: "{{ backend_docker_image }}"
+    pull: "always"
     state: "started"
-    enabled: true
-    daemon_reload: true
+    restart_policy: "unless-stopped"
+    network_mode: "host"
+    env:
+      SERVER_PORT: "{{ internal_backend_port | string }}"
+      SPRING_PROFILES_ACTIVE: "{{ spring_profile }}"
+      SERVER_FORWARD_HEADERS_STRATEGY: "native"
+      SPRING_DATASOURCE_URL: "jdbc:postgresql://127.0.0.1:{{ local_postgres_port }}/{{ backend_db_name }}"
+      SPRING_DATASOURCE_USERNAME: "{{ backend_db_user }}"
+      SPRING_DATASOURCE_PASSWORD: "{{ backend_db_password }}"
   become: true
+  no_log: true
 
 - name: "Execute Backend smoke test suite"
   ansible.builtin.import_tasks: "tests.yml"

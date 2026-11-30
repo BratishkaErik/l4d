@@ -16,7 +16,16 @@
       - "ca-certificates"
       - "python3-debian"
       - "acl"
+      - "docker.io"
+      - "python3-docker"
     state: "present"
+  become: true
+
+- name: "Ensure Docker service is started and enabled"
+  ansible.builtin.systemd:
+    name: "docker"
+    state: "started"
+    enabled: true
   become: true
 
 - name: "Ensure SSH service is enabled and running"

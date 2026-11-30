@@ -2,19 +2,24 @@
 - name: "Collect system service facts natively"
   ansible.builtin.service_facts:
 
-- name: "Verify required systemd services are running"
+- name: "Verify SSH service is running"
   ansible.builtin.assert:
     that:
-      - "ansible_facts.services[item].state == 'running'"
-    fail_msg: "CRITICAL: Service '{{ item }}' is DOWN!"
-  loop:
-    - "ssh.service"
-    - "{{ backend_service_name }}"
+      - "ansible_facts.services['ssh.service'].state == 'running'"
+    fail_msg: "CRITICAL: Service 'ssh.service' is DOWN!"
 
-- name: "Verify service user exists in system database"
-  ansible.builtin.getent:
-    database: "passwd"
-    key: "{{ backend_user }}"
+- name: "Verify Backend Docker container is running"
+  community.docker.docker_container_info:
+    name: "l4d-backend-container"
+  register: backend_container_info
+  become: true
+
+- name: "Assert Backend Docker container state"
+  ansible.builtin.assert:
+    that:
+      - "backend_container_info.exists"
+      - "backend_container_info.container.State.Running"
+    fail_msg: "CRITICAL: Container 'l4d-backend-container' is DOWN!"
 
 - name: "Verify SSH and PostgreSQL ports are listening"
   ansible.builtin.wait_for:

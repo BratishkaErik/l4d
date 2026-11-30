@@ -6,11 +6,6 @@ backend_db_name: "l4d"
 backend_db_user: "gamebackend"
 backend_db_password: "l4d_prod_password"
 
-# User
-backend_user: "gamebackend"
-backend_group: "gamebackend"
-backend_app_dir: "/home/gamebackend/app"
-
-# Service
-backend_service_name: "backend.service"
+# Application
 spring_profile: "prod"
+backend_docker_image: "bratishkaerik/l4d-backend:latest"
