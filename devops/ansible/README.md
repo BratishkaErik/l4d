@@ -1,6 +1,6 @@
 # DevOps Ansible Cheat Sheet
 
-Run all commands from the `devops/` directory. Start by exporting `ANSIBLE_CONFIG` once per terminal session:
+Run all commands from the `devops/ansible/` directory. Start by exporting `ANSIBLE_CONFIG` once per terminal session:
 
 ```bash
 export ANSIBLE_CONFIG="$(pwd)/ansible.cfg"

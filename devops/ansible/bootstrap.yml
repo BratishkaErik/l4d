@@ -10,8 +10,8 @@
           - "query('fileglob', 'files/ssh_keys/' + automation_user + '/*.pub') | length > 0"
         fail_msg: >-
           CRITICAL: Missing SSH public keys! Place at least one *.pub file in
-          devops/files/ssh_keys/{{ admin_user }}/ and
-          devops/files/ssh_keys/{{ automation_user }}/ before running bootstrap.
+          devops/ansible/files/ssh_keys/{{ admin_user }}/ and
+          devops/ansible/files/ssh_keys/{{ automation_user }}/ before running bootstrap.
 
 - name: "Bootstrap clean machines from root"
   hosts: "all"
