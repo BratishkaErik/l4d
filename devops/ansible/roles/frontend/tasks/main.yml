@@ -78,6 +78,9 @@
     restart_policy: "unless-stopped"
     published_ports:
       - "127.0.0.1:{{ local_nuxt_port }}:{{ local_nuxt_port }}"
+    env:
+      NUXT_PUBLIC_API_MODE: "http"
+      NUXT_PUBLIC_API_BASE: "/api/v1"
   become: true
 
 - name: "Execute Frontend smoke test suite"

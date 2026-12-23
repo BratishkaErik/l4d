@@ -36,12 +36,11 @@
 
 - name: "Verify Backend HTTP health endpoint"
   ansible.builtin.uri:
-    url: "http://127.0.0.1:{{ internal_backend_port }}"
+    url: "http://127.0.0.1:{{ internal_backend_port }}/api/v1/health"
     status_code:
       - 200
-      - 404
     timeout: 5
   register: backend_http
-  until: "backend_http.status in [200, 404]"
-  retries: 6
+  until: "backend_http.status == 200"
+  retries: 10
   delay: 3
