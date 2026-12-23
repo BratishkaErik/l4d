@@ -1,0 +1,11 @@
+{
+  "name": "L4D Fridge — Холодильник и КБЖУ",
+  "short_name": "L4D Fridge",
+  "description": "Учёт продуктов в холодильнике, сроки годности, КБЖУ, дневник калорий и бюджет в тенге.",
+  "lang": "ru",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f3f6f4",
+  "theme_color": "#1d6b4f"
+}

@@ -1,75 +1,75 @@
-# Nuxt Minimal Starter
+# L4D Fridge — Frontend (Nuxt 4 + Vue 3 + TypeScript)
 
-Look at the [Nuxt documentation](https://nuxt.com/docs/getting-started/introduction) to learn more.
+Фронтенд приложения для трекинга еды в холодильнике:
+- Учёт продуктов со сроком годности и **цветовой индикацией**: 🔴 красный (просрочено / сегодня), 🟡 жёлтый (скоро истекает), 🟢 зелёный (свежее).
+- Учёт **КБЖУ** (на 100 г/мл или на 1 шт.) с автоматическим пересчётом на весь остаток и общую сводку холодильника.
+- Учёт **цены** продукта, остаточной стоимости и «суммы под риском».
+- **Запоминание КБЖУ и цены** в каталоге шаблонов (`/catalog`) с автодополнением при следующем добавлении.
+- Чистый слой доступа к данным (Repository Pattern) для лёгкого подключения бэкенда на **Kotlin + Spring Boot 4 + PostgreSQL**.
 
-## Setup
-
-Make sure to install dependencies:
+## Быстрый старт
 
 ```bash
-# npm
-npm install
-
-# pnpm
+# Установка зависимостей
 pnpm install
 
-# yarn
-yarn install
-
-# bun
-bun install
-```
-
-## Development Server
-
-Start the development server on `http://localhost:3000`:
-
-```bash
-# npm
-npm run dev
-
-# pnpm
+# Запуск dev-сервера (http://localhost:3000)
 pnpm dev
 
-# yarn
-yarn dev
-
-# bun
-bun run dev
-```
-
-## Production
-
-Build the application for production:
-
-```bash
-# npm
-npm run build
-
-# pnpm
+# Продакшн-сборка (та же команда используется в Dockerfile)
 pnpm build
-
-# yarn
-yarn build
-
-# bun
-bun run build
 ```
 
-Locally preview production build:
+По умолчанию работает **демо-режим (`mock`)** с сохранением всех изменений в `localStorage` и стартовым набором продуктов.
 
-```bash
-# npm
-npm run preview
+## Подключение Kotlin / Spring Boot бэкенда
 
-# pnpm
-pnpm preview
+Полный REST-контракт, готовые Kotlin data class / enum, SQL-схема PostgreSQL и примеры RFC 7807 ошибок находятся в [`API_CONTRACT.md`](./API_CONTRACT.md).
 
-# yarn
-yarn preview
+Переключение на реальный API выполняется без переписывания компонентов:
 
-# bun
-bun run preview
+1. Через переменные окружения (`.env`, см. `.env.example`):
+   ```env
+   NUXT_PUBLIC_API_MODE=http
+   NUXT_PUBLIC_API_BASE=/api/v1
+   ```
+2. Или прямо в интерфейсе на странице **`/settings`** (с кнопкой проверки `/api/v1/health`).
+
+В проде Caddy уже проксирует `/api/*` на Spring Boot (порт `8080`), поэтому `NUXT_PUBLIC_API_BASE=/api/v1` работает из коробки.
+
+## Структура `app/`
+
+```text
+app/
+├── assets/css/main.css              # Дизайн-система и CSS-переменные
+├── components/
+│   ├── FridgeItemCard.vue           # Карточка продукта со светофором, КБЖУ и ценой
+│   ├── FridgeItemModal.vue          # Форма добавления/редактирования с автоподстановкой шаблонов
+│   ├── StatusBadge.vue              # Бейдж красный / жёлтый / зелёный
+│   ├── TemplateModal.vue            # Форма создания/редактирования шаблона каталога
+│   └── ToastContainer.vue           # Уведомления
+├── composables/
+│   ├── useFridge.ts                 # Единое состояние, CRUD и переключение mock/http
+│   └── useToasts.ts                 # Очередь уведомлений
+├── config/constants.ts              # Категории, зоны хранения, единицы, валюты, дефолты
+├── layouts/default.vue              # Навигация, шапка, индикатор режима API
+├── pages/
+│   ├── index.vue                    # Холодильник (KPI, фильтры, карточки / таблица)
+│   ├── catalog.vue                  # Каталог запомненных продуктов (КБЖУ и цены)
+│   ├── analytics.vue                # Сводка, диаграмма свежести, БЖУ, категории
+│   └── settings.vue                 # Пороги светофора, валюта, API, экспорт/импорт JSON
+├── services/
+│   ├── http/apiClient.ts            # $fetch-клиент с поддержкой ProblemDetail и JWT-хука
+│   └── food/
+│       ├── foodRepository.ts        # Интерфейс репозитория
+│       ├── mockFoodRepository.ts    # Локальная реализация (localStorage)
+│       ├── httpFoodRepository.ts    # REST-реализация под Kotlin Spring Boot
+│       └── index.ts                 # Фабрика выбора реализации
+├── types/
+│   ├── api.ts                       # DTO-контракты под Jackson / Kotlin
+│   └── domain.ts                    # UI-модели
+└── utils/
+    ├── expiry.ts                    # Расчёт дней до истечения и статуса (без сдвигов TZ)
+    ├── format.ts                    # Форматирование цен, дат, количеств
+    └── nutrition.ts                 # Пересчёт КБЖУ и остаточной стоимости
 ```
-
-Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.
