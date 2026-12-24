@@ -6,6 +6,14 @@ Run all commands from the `devops/ansible/` directory. Start by exporting `ANSIB
 export ANSIBLE_CONFIG="$(pwd)/ansible.cfg"
 ```
 
+## 0. One-Click Rollout From Scratch
+
+Run from `devops/` inside the Linux DevContainer (runs OpenTofu destroy/apply, `cloud-init`, `bootstrap.yml`, `site.yml`, smoke tests, and HTTPS check):
+
+```bash
+./rollout.sh -y
+```
+
 ## 1. Full Setup
 
 - **Install required Ansible collections (once per environment):**
@@ -18,7 +26,13 @@ export ANSIBLE_CONFIG="$(pwd)/ansible.cfg"
   ```
 - **Deploy everything (`common` + `backend` + `frontend` + smoke tests):**
   ```bash
-  ansible-playbook site.yml
+  ansible-playbook site.yml --ask-vault-pass
+  ```
+  If you keep the Vault master password locally in `devops/ansible/.vault_pass` (gitignored), copy it out of the NTFS mount first:
+  ```bash
+  cp .vault_pass /tmp/.l4d_vault_pass && chmod 600 /tmp/.l4d_vault_pass
+  ansible-playbook site.yml --vault-password-file /tmp/.l4d_vault_pass
+  rm -f /tmp/.l4d_vault_pass
   ```
 
 ## 2. Target a Specific Host / Group (`--limit`)
