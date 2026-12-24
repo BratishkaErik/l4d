@@ -34,6 +34,26 @@ jobs:
       - name: Run unit tests
         run: ./gradlew test --tests "ya.neznau.l4d.fridge.*" --tests "ya.neznau.l4d.diary.*" --no-daemon
 
+  frontend:
+    name: Frontend Unit Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Node 26
+        uses: actions/setup-node@v4.4.0
+        with:
+          node-version: "26"
+
+      - name: Run unit tests
+        run: node --test tests/bmr.test.ts
+
   ansible:
     name: Ansible Lint & Syntax
     runs-on: ubuntu-latest
