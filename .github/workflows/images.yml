@@ -136,3 +136,19 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=frontend
           cache-to: type=gha,scope=frontend,mode=max
+
+  deploy:
+    name: Trigger Production Deploy
+    needs: [build-backend, build-frontend]
+    if: >-
+      always() &&
+      !contains(needs.*.result, 'failure') &&
+      !contains(needs.*.result, 'cancelled') &&
+      (needs.build-backend.result == 'success' || needs.build-frontend.result == 'success')
+    uses: $/.github/workflows/deploy.yml
+    with:
+      target: >-
+        ${{
+          (needs.build-backend.result == 'success' && needs.build-frontend.result == 'success') && 'all' ||
+          (needs.build-backend.result == 'success' && 'backend' || 'frontend')
+        }}
