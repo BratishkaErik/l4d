@@ -10,6 +10,13 @@ workflows:
         - 'astral-sh/setup-uv@v6.8.0'
         - 'gradle/actions@v4.4.3'
         - 'opentofu/setup-opentofu@v1.0.8'
+    '.github/workflows/images.yml':
+        - 'actions/checkout@v4.4.0'
+        - 'docker/build-push-action@v6.19.2'
+        - 'docker/login-action@v3.7.0'
+        - 'docker/metadata-action@v5.10.0'
+        - 'docker/setup-buildx-action@v3.12.0'
+        - 'dorny/paths-filter@v3.0.4'
 dependencies:
     'actions/checkout@v4.4.0':
         ref: 'v4.4.0'
@@ -31,6 +38,31 @@ dependencies:
         commit: 'sha1-d0cc045d04ccac9d8b7881df0226f9e82c39688e'
         owner_id: 115962839
         repo_id: 846733598
+    'docker/build-push-action@v6.19.2':
+        ref: 'v6.19.2'
+        commit: 'sha1-10e90e3645eae34f1e60eeb005ba3a3d33f178e8'
+        owner_id: 5429470
+        repo_id: 241092383
+    'docker/login-action@v3.7.0':
+        ref: 'v3.7.0'
+        commit: 'sha1-c94ce9fb468520275223c153574b00df6fe4bcc9'
+        owner_id: 5429470
+        repo_id: 287743349
+    'docker/metadata-action@v5.10.0':
+        ref: 'v5.10.0'
+        commit: 'sha1-c299e40c65443455700f0fdfc63efafe5b349051'
+        owner_id: 5429470
+        repo_id: 306769011
+    'docker/setup-buildx-action@v3.12.0':
+        ref: 'v3.12.0'
+        commit: 'sha1-8d2750c68a42422c14e847fe6c8ac0403b4cbd6f'
+        owner_id: 5429470
+        repo_id: 288485773
+    'dorny/paths-filter@v3.0.4':
+        ref: 'v3.0.4'
+        commit: 'sha1-0e4a8c6effa4802afeda77dc8d303f8176d7dfad'
+        owner_id: 1588572
+        repo_id: 265601040
     'gradle/actions@v4.4.3':
         ref: 'v4.4.3'
         commit: 'sha1-ed408507eac070d1f99cc633dbcf757c94c7933a'

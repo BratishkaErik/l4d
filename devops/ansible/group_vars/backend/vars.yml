@@ -8,4 +8,4 @@ backend_db_password: "{{ vault_backend_db_password }}"
 
 # Application
 spring_profile: "prod"
-backend_docker_image: "bratishkaerik/l4d-backend:latest"
+backend_docker_image: "ghcr.io/bratishkaerik/l4d-backend:latest"
