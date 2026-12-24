@@ -15,7 +15,7 @@ resource "incus_instance" "vm" {
     "snapshots.schedule"                   = "@daily"
     "snapshots.expiry"                     = "7d"
     "snapshots.pattern"                    = "auto-%Y-%m-%d"
-    "cloud-init.user-data" = <<-EOF
+    "cloud-init.user-data"                 = <<-EOF
       #cloud-config
       package_update: true
       packages:
