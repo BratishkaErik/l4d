@@ -92,9 +92,11 @@ Daily snapshots (`@daily`, kept for `7d`) are configured in `devops/tofu/main.tf
   incus snapshot restore backend-vm pre-defense
   ```
 
-## 7. CI (`.github/workflows/ci.yml`)
+## 7. CI/CD (`.github/workflows/ci-cd.yml`)
 
-Runs on every push and pull request to `main`:
-- **Backend:** Gradle unit tests on Java 25.
-- **Ansible:** `--syntax-check` and `ansible-lint` via `uvx`.
-- **OpenTofu:** `tofu fmt -check` and `tofu validate`.
+A single pipeline runs on every push/PR to `main` (or manually via `workflow_dispatch` with target `all` / `backend` / `frontend`):
+
+- **Detect changes:** runs only jobs affected by modified paths (`backend/`, `frontend/`, `devops/ansible/`, `devops/tofu/`).
+- **Test & lint (parallel):** Backend Gradle tests (Java 25), Frontend `node --test` (Node 26), Ansible `--syntax-check` + `ansible-lint`, OpenTofu `fmt -check` + `validate`.
+- **Build & push (on `main`):** multi-stage Docker images published to `ghcr.io/bratishkaerik/l4d-{backend,frontend}:latest` (plus `sha-...` tag) using `GITHUB_TOKEN`.
+- **Deploy (single job, `production` environment):** runs `ansible-playbook site.yml` once with automatic `--limit` (`backend`, `frontend`, or `all`) and built-in smoke tests. Uses `ANSIBLE_SSH_PRIVATE_KEY` and `ANSIBLE_VAULT_PASSWORD` from the `production` GitHub Environment.
