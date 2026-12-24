@@ -15,7 +15,12 @@ class TemplateService(
     @Transactional(readOnly = true)
     fun list(search: String?): List<FoodTemplateDto> {
         val normalized = search?.trim()?.ifEmpty { null }
-        return repository.search(normalized).map { it.toDto() }
+        val items = if (normalized == null) {
+            repository.findAllByOrderByUsageCountDescNameAsc()
+        } else {
+            repository.searchByText(normalized)
+        }
+        return items.map { it.toDto() }
     }
 
     @Transactional(readOnly = true)
@@ -79,7 +84,7 @@ class TemplateService(
     ): FoodTemplateEntity {
         val now = Instant.now()
         val existing = templateId?.let { repository.findById(it).orElse(null) }
-            ?: repository.findMatching(req.name.trim(), req.brand?.trim()?.ifEmpty { null }).firstOrNull()
+            ?: repository.findMatching(req.name.trim(), req.brand?.trim() ?: "").firstOrNull()
 
         val entity = existing ?: FoodTemplateEntity(
             name = req.name.trim(),
