@@ -20,6 +20,7 @@
     "ANSIBLE_CONFIG": "${containerWorkspaceFolder}/ansible.cfg",
     "ANSIBLE_VAULT_PASSWORD_FILE": "/tmp/.l4d_vault_pass"
   },
+  "postCreateCommand": "ansible-galaxy collection install -r requirements.yml",
   "postStartCommand": "test -f .vault_pass && cp .vault_pass /tmp/.l4d_vault_pass && chmod 600 /tmp/.l4d_vault_pass || true",
   "customizations": {
     "vscode": {

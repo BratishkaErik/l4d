@@ -1,10 +1,6 @@
 # DevOps Ansible Cheat Sheet
 
-Run all commands from the `devops/ansible/` directory. Start by exporting `ANSIBLE_CONFIG` once per terminal session:
-
-```bash
-export ANSIBLE_CONFIG="$(pwd)/ansible.cfg"
-```
+Open `devops/ansible/` in VS Code (`Reopen in Container`). The DevContainer automatically sets `ANSIBLE_CONFIG`, `ANSIBLE_VAULT_PASSWORD_FILE` (from local `.vault_pass`), and installs required Ansible Galaxy collections via `postCreateCommand`.
 
 ## 0. One-Click Rollout From Scratch
 
@@ -16,23 +12,13 @@ Run from `devops/` inside the Linux DevContainer (runs OpenTofu destroy/apply, `
 
 ## 1. Full Setup
 
-- **Install required Ansible collections (once per environment):**
-  ```bash
-  ansible-galaxy collection install -r requirements.yml
-  ```
 - **Initial bootstrap of clean VMs (once from `root`):**
   ```bash
   ansible-playbook bootstrap.yml -k
   ```
 - **Deploy everything (`common` + `backend` + `frontend` + smoke tests):**
   ```bash
-  ansible-playbook site.yml --ask-vault-pass
-  ```
-  If you keep the Vault master password locally in `devops/ansible/.vault_pass` (gitignored), copy it out of the NTFS mount first:
-  ```bash
-  cp .vault_pass /tmp/.l4d_vault_pass && chmod 600 /tmp/.l4d_vault_pass
-  ansible-playbook site.yml --vault-password-file /tmp/.l4d_vault_pass
-  rm -f /tmp/.l4d_vault_pass
+  ansible-playbook site.yml
   ```
 
 ## 2. Target a Specific Host / Group (`--limit`)
@@ -88,3 +74,27 @@ ansible all -m ping
 ansible backend -a "docker ps" --become
 ansible frontend -a "docker ps" --become
 ```
+
+## 6. Backups (Incus Snapshots)
+
+Daily snapshots (`@daily`, kept for `7d`) are configured in `devops/tofu/main.tf`. Manual snapshot commands on the Incus host:
+
+- **Create:**
+  ```bash
+  incus snapshot create backend-vm pre-defense
+  ```
+- **List:**
+  ```bash
+  incus snapshot list backend-vm
+  ```
+- **Restore:**
+  ```bash
+  incus snapshot restore backend-vm pre-defense
+  ```
+
+## 7. CI (`.github/workflows/ci.yml`)
+
+Runs on every push and pull request to `main`:
+- **Backend:** Gradle unit tests on Java 25.
+- **Ansible:** `--syntax-check` and `ansible-lint` via `uvx`.
+- **OpenTofu:** `tofu fmt -check` and `tofu validate`.
