@@ -10,6 +10,9 @@ workflows:
         - 'astral-sh/setup-uv@v6.8.0'
         - 'gradle/actions@v4.4.3'
         - 'opentofu/setup-opentofu@v1.0.8'
+    '.github/workflows/deploy.yml':
+        - 'actions/checkout@v4.4.0'
+        - 'astral-sh/setup-uv@v6.8.0'
     '.github/workflows/images.yml':
         - 'actions/checkout@v4.4.0'
         - 'docker/build-push-action@v6.19.2'

@@ -1,0 +1,84 @@
+name: Deploy
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "devops/ansible/**"
+      - ".github/workflows/deploy.yml"
+  workflow_call:
+    inputs:
+      target:
+        description: "Ansible limit target"
+        required: false
+        type: string
+        default: all
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Ansible limit target"
+        required: true
+        type: choice
+        default: all
+        options:
+          - all
+          - backend
+          - frontend
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy with Ansible
+    runs-on: ubuntu-latest
+    environment: production
+    defaults:
+      run:
+        working-directory: devops/ansible
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6.8.0
+
+      - name: Install Ansible collections
+        run: uvx --from ansible-core ansible-galaxy collection install -r requirements.yml
+
+      - name: Prepare SSH key, known_hosts, and Vault password
+        env:
+          ANSIBLE_SSH_PRIVATE_KEY: ${{ secrets.ANSIBLE_SSH_PRIVATE_KEY }}
+          ANSIBLE_VAULT_PASSWORD: ${{ secrets.ANSIBLE_VAULT_PASSWORD }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$ANSIBLE_SSH_PRIVATE_KEY" > /tmp/l4d_ansible_key
+          chmod 600 /tmp/l4d_ansible_key
+          printf '%s\n' "$ANSIBLE_VAULT_PASSWORD" > /tmp/l4d_vault_pass
+          chmod 600 /tmp/l4d_vault_pass
+          ssh-keyscan -p 2501 -T 10 backend.l4d.landless-city.net >> ~/.ssh/known_hosts
+          ssh-keyscan -p 2502 -T 10 frontend.l4d.landless-city.net >> ~/.ssh/known_hosts
+
+      - name: Run Ansible site.yml
+        env:
+          TARGET: ${{ inputs.target || 'all' }}
+        run: |
+          LIMIT_ARGS=()
+          if [[ "$TARGET" != "all" ]]; then
+            LIMIT_ARGS=(--limit "$TARGET")
+          fi
+          uvx --from ansible-core ansible-playbook site.yml \
+            "${LIMIT_ARGS[@]}" \
+            --private-key /tmp/l4d_ansible_key \
+            --vault-password-file /tmp/l4d_vault_pass
+
+      - name: Clean up temporary secrets
+        if: always()
+        run: rm -f /tmp/l4d_ansible_key /tmp/l4d_vault_pass
