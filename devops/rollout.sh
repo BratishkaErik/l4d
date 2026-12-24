@@ -68,7 +68,14 @@ echo "==> Running bootstrap.yml..."
 ansible-playbook bootstrap.yml -e "ansible_password=${ROOT_PASS}"
 
 echo "==> Running site.yml (deploy + smoke tests)..."
-ansible-playbook site.yml
+if [[ -f "${ANSIBLE_DIR}/.vault_pass" ]]; then
+  cp "${ANSIBLE_DIR}/.vault_pass" /tmp/.l4d_vault_pass
+  chmod 600 /tmp/.l4d_vault_pass
+  ansible-playbook site.yml --vault-password-file /tmp/.l4d_vault_pass
+  rm -f /tmp/.l4d_vault_pass
+else
+  ansible-playbook site.yml --ask-vault-pass
+fi
 
 echo "==> Checking public URL ($PUBLIC_URL)..."
 curl -fsSI "$PUBLIC_URL" | head -n 5

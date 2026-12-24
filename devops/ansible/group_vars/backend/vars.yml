@@ -4,7 +4,7 @@ local_postgres_port: 5432
 # Database
 backend_db_name: "l4d"
 backend_db_user: "gamebackend"
-backend_db_password: "l4d_prod_password"
+backend_db_password: "{{ vault_backend_db_password }}"
 
 # Application
 spring_profile: "prod"
