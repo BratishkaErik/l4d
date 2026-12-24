@@ -35,13 +35,13 @@ jobs:
       tofu: ${{ steps.filter.outputs.tofu }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4.4.0
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
       - name: Detect changed paths
         id: filter
-        uses: dorny/paths-filter@v3.0.4
+        uses: dorny/paths-filter@v4.0.3
         with:
           filters: |
             backend:
@@ -69,18 +69,18 @@ jobs:
         working-directory: backend
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4.4.0
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
       - name: Set up Java 25
-        uses: actions/setup-java@v4.9.1
+        uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
           java-version: "25"
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4.4.3
+        uses: gradle/actions/setup-gradle@v6.5.0
 
       - name: Run unit tests
         run: ./gradlew test --tests "ya.neznau.l4d.fridge.*" --tests "ya.neznau.l4d.diary.*" --no-daemon
@@ -97,12 +97,12 @@ jobs:
         working-directory: frontend
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4.4.0
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
       - name: Set up Node 26
-        uses: actions/setup-node@v4.4.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: "26"
 
@@ -121,12 +121,14 @@ jobs:
         working-directory: devops/ansible
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4.4.0
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@v6.8.0
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
 
       - name: Install collections & syntax check
         run: |
@@ -148,12 +150,12 @@ jobs:
         working-directory: devops/tofu
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4.4.0
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
       - name: Set up OpenTofu
-        uses: opentofu/setup-opentofu@v1.0.8
+        uses: opentofu/setup-opentofu@v2.0.2
 
       - name: Format check & validate
         run: |
@@ -176,15 +178,15 @@ jobs:
       packages: write
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4.4.0
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3.12.0
+        uses: docker/setup-buildx-action@v4.4.1
 
       - name: Log in to GHCR
-        uses: docker/login-action@v3.7.0
+        uses: docker/login-action@v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -192,7 +194,7 @@ jobs:
 
       - name: Extract metadata
         id: meta
-        uses: docker/metadata-action@v5.10.0
+        uses: docker/metadata-action@v6.2.0
         with:
           images: ghcr.io/bratishkaerik/l4d-backend
           tags: |
@@ -200,7 +202,7 @@ jobs:
             type=sha,prefix=sha-
 
       - name: Build and push backend image
-        uses: docker/build-push-action@v6.19.2
+        uses: docker/build-push-action@v7.4.0
         with:
           context: ./backend
           push: true
@@ -224,15 +226,15 @@ jobs:
       packages: write
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4.4.0
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3.12.0
+        uses: docker/setup-buildx-action@v4.4.1
 
       - name: Log in to GHCR
-        uses: docker/login-action@v3.7.0
+        uses: docker/login-action@v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -240,7 +242,7 @@ jobs:
 
       - name: Extract metadata
         id: meta
-        uses: docker/metadata-action@v5.10.0
+        uses: docker/metadata-action@v6.2.0
         with:
           images: ghcr.io/bratishkaerik/l4d-frontend
           tags: |
@@ -248,7 +250,7 @@ jobs:
             type=sha,prefix=sha-
 
       - name: Build and push frontend image
-        uses: docker/build-push-action@v6.19.2
+        uses: docker/build-push-action@v7.4.0
         with:
           context: ./frontend
           push: true
@@ -280,12 +282,14 @@ jobs:
         working-directory: devops/ansible
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4.4.0
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@v6.8.0
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
 
       - name: Install Ansible collections
         run: uvx --from ansible-core ansible-galaxy collection install -r requirements.yml
