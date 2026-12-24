@@ -4,4 +4,4 @@ public_https_port: 443
 local_nuxt_port: 3000
 
 # Application
-frontend_docker_image: "bratishkaerik/l4d-frontend:latest"
+frontend_docker_image: "poiiiiii/l4d-frontend:latest"
